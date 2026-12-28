@@ -2,13 +2,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>印 — ハンドサイン必殺技</title>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css"></head><body>
+<link rel="stylesheet" href="style.css?v=4"></head><body>
 <div id="app">
 <header><h1>印<small>ハンドサイン必殺技</small></h1>
-<div><button id="flip">前後切替</button> <button id="cam" class="main">カメラON</button></div></header>
+<div><button id="flip">背面カメラに切替</button> <button id="cam" class="main">カメラON</button></div></header>
 <main>
 <section>
 <div id="stage"><video id="video" autoplay playsinline muted></video><canvas id="hand"></canvas><p id="msg">「カメラON」を押してください</p></div>
+<p id="diag">版4｜カメラ処理が未実行</p>
+<pre id="trace" style="white-space:pre-wrap;font-size:12px"></pre>
 <p id="ai" role="status">手の認識：カメラ起動後に開始</p>
 <div class="status"><b id="pose">未認識</b><span id="detail">手 0</span><progress id="hold" max="1" value="0"></progress></div>
 <label class="energy">エネルギー <output id="en">100</output><meter id="meter" max="100" value="100"></meter></label>
@@ -36,6 +38,49 @@
 // app.js が動かない場合も理由を表示する
 const say=t=>document.getElementById('msg').textContent=t;
 if(location.protocol==='file:')say('ファイルを直接開いています。READMEの手順で localhost か HTTPS から開いてください');
-addEventListener('error',e=>say('読み込みエラー：'+(e.message||(e.target.src||'')+' を取得できません')),true);
+addEventListener('error',e=>{if(e.message||e.target.tagName==='SCRIPT')document.getElementById('trace').textContent+='スクリプトエラー: '+(e.message||e.target.src)+'\n'},true);
 </script>
-<script type="module" src="app.js"></script></body></html>
+<script>
+// カメラ専用。app.js や MediaPipe が失敗しても、この映像表示は動く
+(function(){
+var $=function(id){return document.getElementById(id)};
+var video=$('video'),token=0,facing='user';
+var cam=window.cam={stream:null,facing:facing};
+var HINT={NotAllowedError:'カメラが拒否されています。iPhoneは「ぁあ」→Webサイトの設定、Androidはアドレス横の鍵マーク→権限で許可し、再読み込みしてください',NotFoundError:'カメラが見つかりません',NotReadableError:'他のアプリがカメラを使用中の可能性があります。閉じて再試行してください',SecurityError:'この画面ではカメラが禁止されています'};
+function msg(t){$('msg').textContent=t}
+function trace(t){$('trace').textContent+=t+'\n'}
+function emit(n){window.dispatchEvent(new Event(n))}
+function diag(){var t=cam.stream&&cam.stream.getVideoTracks&&cam.stream.getVideoTracks()[0];
+ $('diag').textContent='版4｜HTTPS '+(window.isSecureContext?'OK':'NG')+'｜カメラ '+(t?t.readyState+(t.muted?'(停止中)':''):'なし')+'｜映像 '+video.videoWidth+'×'+video.videoHeight+(video.paused?' 停止':' 再生中')}
+function fail(e){trace('失敗: '+e.name);msg('カメラエラー：'+(HINT[e.name]||'カメラを起動できません')+'［'+e.name+': '+e.message+'］')}
+function play(){var p=video.play();if(p)p.catch(function(e){msg('映像をタップすると再生します［'+e.name+'］')})}
+function stop(){token++;if(cam.stream)cam.stream.getTracks().forEach(function(t){t.stop()});
+ cam.stream=null;video.srcObject=null;$('cam').textContent='カメラON';msg('「カメラON」を押してください');emit('camstop')}
+function start(){
+ $('trace').textContent='';trace('1. ボタンが押されました');
+ trace('2. HTTPS: '+window.isSecureContext+' / mediaDevices: '+!!navigator.mediaDevices+' / getUserMedia: '+!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia));
+ if(!window.isSecureContext)return msg('https:// のURLで開いてください');
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return msg('このブラウザはカメラ非対応です。SafariかChromeで開いてください');
+ var my=++token;msg('カメラの許可を待っています…');$('cam').textContent='カメラOFF';cam.stream='pending';
+ var at=Date.now();trace('3. getUserMedia() を呼び出します');
+ setTimeout(function(){if(my===token&&cam.stream==='pending')msg('10秒たっても応答がありません。許可ダイアログがなければ、Safariを終了して開き直してください')},10000);
+ navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing}}})
+ .catch(function(e){if(e.name!=='OverconstrainedError')throw e;return navigator.mediaDevices.getUserMedia({audio:false,video:true})})
+ .then(function(s){
+  if(my!==token){s.getTracks().forEach(function(t){t.stop()});return}
+  cam.stream=s;cam.facing=facing;trace('4. カメラを取得しました');
+  video.muted=true;video.setAttribute('playsinline','');video.srcObject=s;
+  $('stage').classList.toggle('mirror',facing==='user');play();
+ }).catch(function(e){if(my!==token)return;stop();fail(e);
+  if(e.name==='NotAllowedError'&&Date.now()-at<500)trace('すぐに拒否されたため、ダイアログは出ていません。設定アプリ → アプリ → Safari → カメラを「確認」か「許可」にしてください')})}
+video.addEventListener('playing',function(){msg('');fit();emit('camstart')});
+function fit(){var w=video.videoWidth,h=video.videoHeight;if(!w)return;$('stage').style.aspectRatio=w+'/'+h;$('hand').width=w;$('hand').height=h}
+video.addEventListener('resize',fit);
+$('cam').onclick=function(){cam.stream?stop():start()};
+$('flip').onclick=function(){facing=facing==='user'?'environment':'user';$('flip').textContent=facing==='user'?'背面カメラに切替':'前面カメラに切替';if(cam.stream){stop();start()}};
+$('stage').onclick=function(){if(video.srcObject&&video.paused)play()};
+document.addEventListener('visibilitychange',function(){if(!document.hidden&&video.srcObject)play()});
+setInterval(diag,500);diag();
+})();
+</script>
+<script type="module" src="app.js?v=4"></script></body></html>

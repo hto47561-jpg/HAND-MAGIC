@@ -1,0 +1,28 @@
+:root{--bg:#120f2b;--panel:#1d1942;--line:#4a3f8f;--ink:#f3efff;--hot:#ff3d81;--cy:#3df5e0;color-scheme:dark}
+*{box-sizing:border-box;margin:0}
+body{background:radial-gradient(at 20% 0,#2c1c5e,var(--bg) 60%) fixed;color:var(--ink);font:500 15px "Zen Kaku Gothic New",sans-serif;padding:12px}
+h1,#title,#pose{font-family:"Dela Gothic One",sans-serif;font-weight:400}
+h1{font-size:40px;color:var(--hot)}h1 small{font-size:14px;color:var(--ink);margin-left:12px}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+main{display:grid;grid-template-columns:minmax(0,2fr) minmax(260px,1fr);gap:16px;max-width:1300px;margin:8px auto}
+@media(max-width:800px){main{grid-template-columns:1fr}}
+button,input,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);padding:7px 12px}
+button{cursor:pointer}.main{background:var(--hot);color:#120f2b;font-weight:700}
+#stage{position:relative;aspect-ratio:4/3;background:#080618;border:2px solid var(--cy);clip-path:polygon(24px 0,100% 0,100% calc(100% - 24px),calc(100% - 24px) 100%,0 100%,0 24px)}
+video,#hand{display:block;object-fit:contain;position:absolute;inset:0;width:100%;height:100%}
+.mirror video,.mirror #hand{transform:scaleX(-1)}
+#msg{z-index:2;pointer-events:none;position:absolute;inset:auto 0 45%;text-align:center;padding:0 16px}
+.status{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:10px 0}
+#pose{font-size:24px;color:var(--cy)}
+progress,meter{width:100%;height:14px;accent-color:var(--cy)}
+h2{font-size:15px;margin:12px 0 6px}ul{list-style:none;padding:0}
+#moves li button{width:100%;text-align:left;margin-bottom:4px;border-left:6px solid var(--c)}
+#moves span{float:right;opacity:.75;font-size:13px}
+#log{max-height:160px;overflow:auto;padding-left:24px}
+#fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+#title{position:fixed;top:35%;width:100%;left:0;text-align:center;font-size:clamp(40px,10vw,120px);pointer-events:none;z-index:6;opacity:0;-webkit-text-stroke:2px #fff}
+#title.on{animation:t 1.5s forwards}
+@keyframes t{0%{opacity:0;transform:scale(3)}12%,75%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.2)}}
+dialog{position:fixed;z-index:4;inset:auto 8px 8px auto;margin:0 0 0 auto;width:min(340px,95vw);max-height:80vh;overflow:auto;background:var(--panel);color:var(--ink);border:2px solid var(--hot);padding:14px}
+dialog label{display:grid;margin-bottom:6px}fieldset{border:1px solid var(--line);margin-bottom:6px}fieldset label{display:inline-block;margin-right:6px}
+#diag{font-size:12px;opacity:.7;margin-top:6px}
