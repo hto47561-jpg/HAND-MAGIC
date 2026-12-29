@@ -93,6 +93,7 @@ function detect(now){
    for(const l of links){hx.beginPath();hx.moveTo(...P(l.start));hx.lineTo(...P(l.end));hx.stroke()}
    h.lm.forEach((_,i)=>{hx.beginPath();hx.arc(...P(i),4,0,7);hx.fill()})}}
  if(!result)return;
+ if(V.on){voidUpdate(result.hands,now);return}
  const why=judge(result.res,now);
  $('detail').textContent=`手 ${result.hands.length}　`+result.hands.map(h=>`指${[...h.bits].filter(c=>c==='1').length}本`).join(' / ')+(why?`　${why}`:'')}
 
@@ -146,11 +147,13 @@ function draw(now){
   if(m.fx==='ultimate'){for(let i=0;i<24;i++){const q=i*Math.PI/12+k*4;line([[x,y],[x+Math.cos(q)*D,y+Math.sin(q)*D]],12*f,i%2?c:'#fff')}for(let i=0;i<5;i++)zap(rnd(0,W),0,rnd(0,W),H,c)}
   if(m.fx==='fire')for(let i=0;i<s*3;i++)glow(rnd(0,W),H-rnd(0,H*.6*f),rnd(20,70)*f,c);
   g.globalAlpha=1}
+ if(V.on)voidDraw(now);
+ g.globalCompositeOperation='lighter';
  parts=parts.filter(p=>(p.life-=.018)>0).slice(-800);
  for(const p of parts){p.x+=p.vx;p.y+=p.vy;g.globalAlpha=p.life;g.fillStyle=p.c;g.fillRect(p.x,p.y,p.s,p.s)}
  g.globalAlpha=1;
  const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
- $('app').style.transform=shake>.5&&!still?`translate(${rnd(-shake,shake)}px,${rnd(-shake,shake)}px)`:'';shake*=.91}
+ $(V.on?'stage':'app').style.transform=shake>.5&&!still?`translate(${rnd(-shake,shake)}px,${rnd(-shake,shake)}px)`:'';shake*=.91}
 let prev=performance.now();
 function loop(now){
  energy=Math.min(100,energy+Math.max(0,now-prev)/1000*8);prev=now;
@@ -181,3 +184,59 @@ $('save').onclick=()=>{const m={...editing};for(const [el,k] of Object.entries(F
 $('del').onclick=()=>{moves=moves.filter(x=>x.id!==editing.id);persist();$('ed').close()};
 $('close').onclick=()=>$('ed').close();
 render();requestAnimationFrame(loop);
+
+// ---- 虚空モード ----
+const V={on:false,step:0,t:0,seen:0,orb:null,hole:null,hand:null,pinch:false};
+const go=(s,now)=>{V.step=s;V.t=now;if(!s)V.orb=V.hole=V.hand=null};
+function toScreen(q){const r=$('stage').getBoundingClientRect(),vw=video.videoWidth,vh=video.videoHeight,k=Math.max(r.width/vw,r.height/vh);
+ const x=(q.x-.5)*vw*k;return{x:r.left+r.width/2+(facing==='user'?-x:x),y:r.top+r.height/2+(q.y-.5)*vh*k}}
+const mid=(h,i,j)=>toScreen({x:(h.lm[i].x+h.lm[j].x)/2,y:(h.lm[i].y+h.lm[j].y)/2});
+const follow=(p,q)=>p?{x:p.x+(q.x-p.x)*.4,y:p.y+(q.y-p.y)*.4}:q;
+function tone(f1,f2,d){if(!ac)return;const t=ac.currentTime,o=ac.createOscillator(),v=ac.createGain();o.type='sawtooth';
+ o.frequency.setValueAtTime(f1,t);o.frequency.exponentialRampToValueAtTime(f2,t+d);v.gain.setValueAtTime(.15,t);v.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(v).connect(ac.destination);o.start(t);o.stop(t+d)}
+function voidUpdate(hands,now){
+ const two=hands.find(h=>h.bits.slice(1)==='1100'&&!h.pinch);
+ const pin=hands.find(h=>h!==two&&h.pinch);
+ const age=now-V.t;
+ if(V.step<5&&two){V.orb=follow(V.orb,mid(two,8,12));V.seen=now}
+ V.pinch=!!pin;
+ if(pin){V.hole=follow(V.hole,mid(pin,4,8));V.hand=[0,4,8,12,20].map(i=>toScreen(pin.lm[i]))}else V.hand=null;
+ if(V.step===0){if(two){go(1,now);tone(200,900,2.5)}}
+ else if(V.step<3&&now-V.seen>1500)go(0,now);
+ else if(V.step===1&&age>2500)go(2,now);
+ else if(V.step===2&&pin){go(3,now);tone(600,1200,1.2)}
+ else if(V.step===3){if(!pin)go(2,now);else if(age>1200){go(4,now);tone(120,40,1.5)}}
+ else if(V.step===4){if(!pin&&now-V.seen>4000)go(0,now);
+  else if(age>800&&V.orb&&V.hole&&Math.hypot(V.orb.x-V.hole.x,V.orb.y-V.hole.y)<Math.min(fc.width,fc.height)*.13){go(5,now);shake=40;tone(900,30,4);sound({fx:'ultimate',power:10})}}
+ $('vmsg').textContent=['① 人差し指と中指を立てる','② そのまま力をためる','③ 反対の手で親指と人差し指をつまむ','つまんだまま待つ','④ 黒い球を紫の球に重ねる',''][V.step]}
+function orb(x,y,r,c){glow(x,y,r*2.2,c);glow(x,y,r,c);ring(x,y,r*1.3,2,c)}
+function hole(x,y,r,now){g.globalCompositeOperation='lighter';glow(x,y,r*2.6,'#a53dff');
+ for(let i=0;i<4;i++){g.beginPath();g.ellipse(x,y,r*(1.5+i*.35),r*(.45+i*.12),now/700+i*.8,0,7);g.strokeStyle=i%2?'#c46bff':'#ffd75e';g.lineWidth=3;g.stroke()}
+ g.globalCompositeOperation='source-over';g.fillStyle='#05000a';g.beginPath();g.arc(x,y,r,0,7);g.fill();ring(x,y,r*1.08,3,'#fff1b8')}
+function hud(x,y,lines){const tx=Math.min(x+40,fc.width-150),ty=Math.max(y-90,70);line([[x,y],[tx,ty+8]],1.5,'#ffd75e');
+ g.fillStyle='#ffe28a';g.font='bold 15px monospace';lines.forEach((s,i)=>g.fillText(s,tx,ty+i*18))}
+function grid(a){const W=fc.width,H=fc.height,N=14;g.globalAlpha=.35;
+ const bend=(x,y)=>{if(!a)return[x,y];const k=.6*Math.exp(-((x-a.x)**2+(y-a.y)**2)/(W*W*.12));return[x+(a.x-x)*k,y+(a.y-y)*k]};
+ for(let i=0;i<=N;i++){const u=[],v=[];for(let j=0;j<=N;j++){u.push(bend(W*j/N,H*(.45+.55*i/N)));v.push(bend(W*i/N,H*(.45+.55*j/N)))}line(u,1.5,'#b9a4ff');line(v,1.5,'#b9a4ff')}g.globalAlpha=1}
+function voidDraw(now){
+ const s=V.step,age=(now-V.t)/1000,W=fc.width,H=fc.height,R=Math.min(W,H)*.055,o=V.orb,h=V.hole;
+ if(!s||!stream)return;
+ g.globalCompositeOperation='source-over';g.fillStyle='rgba(60,20,130,.22)';g.fillRect(0,0,W,H);
+ g.globalCompositeOperation='lighter';if(s>1)grid(s===5?{x:W/2,y:H*.4}:o);
+ if(s===1&&o){const d=R*2.5*Math.max(0,1-age/2.5),q=age*age*3;orb(o.x+Math.cos(q)*d,o.y+Math.sin(q)*d,R*.6,'#27d8ff');if(age>.9)orb(o.x-Math.cos(q)*d,o.y-Math.sin(q)*d,R*.6,'#ff2a4d')}
+ if(s>1&&s<5&&o){orb(o.x,o.y,R*(1+Math.sin(now/90)*.08),'#c22bff');if(Math.random()<.5)parts.push({x:o.x,y:o.y,vx:rnd(-3,3),vy:rnd(-3,3),life:.7,c:'#e3a6ff',s:3})}
+ if(s>2&&s<5&&V.hand){const [w,...tips]=V.hand;for(const p of [w,tips[0],tips[1]]){ring(p.x,p.y,R*.55,2,'#ffd75e');const q=now/400;line([0,1,2,3].map(i=>[p.x+Math.cos(q+i*2.09)*R*.55,p.y+Math.sin(q+i*2.09)*R*.55]),1.5,'#ffd75e')}
+  tips.forEach(p=>line([[w.x,w.y],[p.x,p.y]],1,'#ffd75e'))}
+ if(s===3&&h)hud(h.x,h.y,['LOADING...',Math.min(100,age/1.2*100|0)+'%']);
+ if(s===4&&h){hole(h.x,h.y,R*Math.min(1,age*1.5),now);hud(h.x,h.y,['VOID CORE','X '+(h.x/W-.5).toFixed(3),'Y '+(h.y/H-.5).toFixed(3),'MASS ∞'])}
+ if(s===5){const x=W/2,y=H*.4,r=Math.min(W,H)*.17*Math.min(1,age*1.3);hole(x,y,r,now);
+  g.globalCompositeOperation='lighter';for(let i=1;i<5;i++)ring(x,y,(age*.6+i*.25)%1*Math.max(W,H),3,'#c46bff');
+  for(let i=0;i<5;i++){const q=rnd(0,7),d=rnd(r*2,W);parts.push({x:x+Math.cos(q)*d,y:y+Math.sin(q)*d,vx:-Math.cos(q)*d/45,vy:-Math.sin(q)*d/45,life:.8,c:'#ffe9a8',s:3})}
+  hud(x+r,y,['虚空崩壊','MASS ∞']);
+  if(age<.9){g.globalCompositeOperation='source-over';g.fillStyle=`rgba(255,255,255,${Math.min(1,(.9-age)*2)})`;g.fillRect(0,0,W,H)}
+  if(age>5)go(0,now)}
+ g.globalCompositeOperation='lighter'}
+function setVoid(on){V.on=on;go(0,0);cand=null;document.body.classList.toggle('void',on);$('stage').style.transform=$('app').style.transform='';$('vmsg').textContent=on?'① 人差し指と中指を立てる':''}
+$('vbtn').onclick=()=>{try{audio()}catch(e){}setVoid(true);if(!stream)$('cam').click()};
+$('vexit').onclick=()=>setVoid(false);
+$('vflip').onclick=()=>{go(0,0);$('flip').click()};

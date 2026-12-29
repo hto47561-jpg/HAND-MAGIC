@@ -26,3 +26,7 @@ h2{font-size:15px;margin:12px 0 6px}ul{list-style:none;padding:0}
 dialog{position:fixed;z-index:4;inset:auto 8px 8px auto;margin:0 0 0 auto;width:min(340px,95vw);max-height:80vh;overflow:auto;background:var(--panel);color:var(--ink);border:2px solid var(--hot);padding:14px}
 dialog label{display:grid;margin-bottom:6px}fieldset{border:1px solid var(--line);margin-bottom:6px}fieldset label{display:inline-block;margin-right:6px}
 #diag{font-size:12px;opacity:.7;margin-top:6px}
+#vui{display:none;position:fixed;z-index:7;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));text-align:center;text-shadow:0 0 6px #000}
+.void{overflow:hidden}.void #vui{display:block}
+.void #stage{position:fixed;inset:0;z-index:3;aspect-ratio:auto!important;clip-path:none;border:0}
+.void video,.void #hand{object-fit:cover}.void #hand{opacity:0}

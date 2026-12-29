@@ -2,14 +2,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>印 — ハンドサイン必殺技</title>
 <link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4"></head><body>
+<link rel="stylesheet" href="style.css?v=5"></head><body>
 <div id="app">
 <header><h1>印<small>ハンドサイン必殺技</small></h1>
-<div><button id="flip">背面カメラに切替</button> <button id="cam" class="main">カメラON</button></div></header>
+<div><button id="vbtn">虚空モード</button> <button id="flip">背面カメラに切替</button> <button id="cam" class="main">カメラON</button></div></header>
 <main>
 <section>
 <div id="stage"><video id="video" autoplay playsinline muted></video><canvas id="hand"></canvas><p id="msg">「カメラON」を押してください</p></div>
-<p id="diag">版4｜カメラ処理が未実行</p>
+<p id="diag">版5｜カメラ処理が未実行</p>
 <pre id="trace" style="white-space:pre-wrap;font-size:12px"></pre>
 <p id="ai" role="status">手の認識：カメラ起動後に開始</p>
 <div class="status"><b id="pose">未認識</b><span id="detail">手 0</span><progress id="hold" max="1" value="0"></progress></div>
@@ -21,7 +21,7 @@
 <h2>発動履歴</h2><ol id="log"></ol>
 </aside>
 </main></div>
-<canvas id="fx"></canvas><div id="title"></div>
+<canvas id="fx"></canvas><div id="vui"><p id="vmsg"></p><button id="vflip">カメラ切替</button> <button id="vexit">終了</button></div><div id="title"></div>
 <dialog id="ed">
 <label>技名<input id="fName" maxlength="16"></label>
 <label>手の形<select id="fType"><option value="one">片手（指の形）</option><option value="pinch">片手（親指と人差し指で輪）</option><option value="combine">両手を組む・合わせる</option><option value="spread">両手を開いて離す</option><option value="seal">両手で三角の印</option></select></label>
@@ -51,7 +51,7 @@ function msg(t){$('msg').textContent=t}
 function trace(t){$('trace').textContent+=t+'\n'}
 function emit(n){window.dispatchEvent(new Event(n))}
 function diag(){var t=cam.stream&&cam.stream.getVideoTracks&&cam.stream.getVideoTracks()[0];
- $('diag').textContent='版4｜HTTPS '+(window.isSecureContext?'OK':'NG')+'｜カメラ '+(t?t.readyState+(t.muted?'(停止中)':''):'なし')+'｜映像 '+video.videoWidth+'×'+video.videoHeight+(video.paused?' 停止':' 再生中')}
+ $('diag').textContent='版5｜HTTPS '+(window.isSecureContext?'OK':'NG')+'｜カメラ '+(t?t.readyState+(t.muted?'(停止中)':''):'なし')+'｜映像 '+video.videoWidth+'×'+video.videoHeight+(video.paused?' 停止':' 再生中')}
 function fail(e){trace('失敗: '+e.name);msg('カメラエラー：'+(HINT[e.name]||'カメラを起動できません')+'［'+e.name+': '+e.message+'］')}
 function play(){var p=video.play();if(p)p.catch(function(e){msg('映像をタップすると再生します［'+e.name+'］')})}
 function stop(){token++;if(cam.stream)cam.stream.getTracks().forEach(function(t){t.stop()});
@@ -83,4 +83,4 @@ document.addEventListener('visibilitychange',function(){if(!document.hidden&&vid
 setInterval(diag,500);diag();
 })();
 </script>
-<script type="module" src="app.js?v=4"></script></body></html>
+<script type="module" src="app.js?v=5"></script></body></html>
